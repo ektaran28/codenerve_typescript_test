@@ -24,7 +24,7 @@
         "setup-hooks": "node tools/scripts/link-hooks.mjs"
     },
     "devDependencies": {
-        "@dprint/json": "^0.26.0",
+        "@dprint/json": "^0.28.3",
         "@dprint/typescript": "^0.101.0",
         "@eslint/js": "^9.39.5",
         "@jakebailey/dprint-plugin-gofumpt": "^0.0.20",
