@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/anchore/quill v0.7.1
-	github.com/blacktop/go-macho v1.1.298
+	github.com/blacktop/go-macho v1.1.299
 	github.com/golangci/plugin-module-register v0.1.2
 	golang.org/x/mod v0.43.0
 	golang.org/x/tools v0.53.0
