@@ -8,7 +8,7 @@ require (
 	github.com/klauspost/compress v1.20.5
 	github.com/mackerelio/go-osstat v0.2.8
 	github.com/peter-evans/patience v0.3.0
-	github.com/zeebo/xxh3 v1.1.0
+	github.com/zeebo/xxh3 v1.2.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
@@ -17,7 +17,6 @@ require (
 )
 
 require (
-	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/matryer/moq v0.8.1 // indirect
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 // indirect
 	golang.org/x/mod v0.43.0 // indirect
