@@ -1,0 +1,7 @@
+*.js linguist-language=TypeScript
+**/*.json linguist-language=jsonc
+
+* text=auto eol=lf
+
+# Preserve line-ending-sensitive fixtures exactly.
+tsc/testdata/** -text

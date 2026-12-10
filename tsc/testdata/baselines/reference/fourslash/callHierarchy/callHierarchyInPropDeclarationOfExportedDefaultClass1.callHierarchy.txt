@@ -1,0 +1,50 @@
+// === Call Hierarchy ===
+╭ name: push
+├ kind: method
+├ file: bundled:///libs/lib.es5.d.ts
+├ span:
+│ ╭ bundled:///libs/lib.es5.d.ts:1340:5-1344:33
+│ │ 1340:     /**
+│ │           ^^^
+│ │ 1341:      * Appends new elements to the end of an array, and returns the new length of the array.
+│ │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+│ │ 1342:      * @param items New elements to add to the array.
+│ │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+│ │ 1343:      */
+│ │       ^^^^^^^
+│ │ 1344:     push(...items: T[]): number;
+│ │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+│ ╰
+├ selectionSpan:
+│ ╭ bundled:///libs/lib.es5.d.ts:1344:5-1344:9
+│ │ 1344:     push(...items: T[]): number;
+│ │           ^^^^
+│ ╰
+├ incoming:
+│ ╭ from:
+│ │ ╭ name: onSave
+│ │ ├ kind: function
+│ │ ├ file: /main.ts
+│ │ ├ span:
+│ │ │ ╭ /main.ts:2:12-5:4
+│ │ │ │ 2:   onSave = () => {
+│ │ │ │               ^^^^^^^
+│ │ │ │ 3:     const values = [];
+│ │ │ │    ^^^^^^^^^^^^^^^^^^^^^^
+│ │ │ │ 4:     values.push(1);
+│ │ │ │    ^^^^^^^^^^^^^^^^^^^
+│ │ │ │ 5:   };
+│ │ │ │    ^^^
+│ │ │ ╰
+│ │ ├ selectionSpan:
+│ │ │ ╭ /main.ts:2:3-2:9
+│ │ │ │ 2:   onSave = () => {
+│ │ │ │      ^^^^^^
+│ │ │ ╰
+│ │ ╰ incoming: none
+│ ├ fromSpans:
+│ │ ╭ /main.ts:4:12-4:16
+│ │ │ 4:     values.push(1);
+│ │ │               ^^^^
+│ ╰ ╰
+╰ outgoing: none
