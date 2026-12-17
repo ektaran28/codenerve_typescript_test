@@ -399,6 +399,33 @@ func TestCompilerOptionConfigDirSubstitution(t *testing.T) {
 	}
 }
 
+func TestConfigDirTemplateSubstitutionPrefix(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		value    string
+		expected string
+	}{
+		{value: "${configDir}/src", expected: "/config/src"},
+		{value: "${CONFIGDIR}/src", expected: "/config/src"},
+		{value: "${configdir}/src", expected: "/config/src"},
+		{value: "${configDir}", expected: "/config"},
+		// Only a leading template is substituted.
+		{value: "src/${configDir}/a", expected: "/config/src/${configDir}/a"},
+		{value: "${CONFIGDIR}/${configDir}", expected: "/config/${configDir}"},
+		// U+0130 lowercases to "i", but is not a case variant of the template.
+		{value: "${confİgDir}/src", expected: "/config/${confİgDir}/src"},
+	}
+	for _, test := range tests {
+		t.Run(test.value, func(t *testing.T) {
+			t.Parallel()
+			if actual := getSubstitutedPathWithConfigDirTemplate(test.value, "/config"); actual != test.expected {
+				t.Fatalf("Got %q, want %q", actual, test.expected)
+			}
+		})
+	}
+}
+
 func TestCompilerOptionConfigDirSubstitutionCopyOnWrite(t *testing.T) {
 	t.Parallel()
 

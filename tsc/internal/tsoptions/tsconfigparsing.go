@@ -19,6 +19,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/internal/nativepath"
 	"github.com/microsoft/TypeScript/tsc/internal/parser"
 	"github.com/microsoft/TypeScript/tsc/internal/scanner"
+	"github.com/microsoft/TypeScript/tsc/internal/stringutil"
 	"github.com/microsoft/TypeScript/tsc/internal/tspath"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs"
 	"github.com/microsoft/TypeScript/tsc/internal/vfs/vfsmatch"
@@ -361,7 +362,7 @@ func convertJsonOptionOfListType(
 const configDirTemplate = "${configDir}"
 
 func startsWithConfigDirTemplate(value string) bool {
-	return strings.HasPrefix(strings.ToLower(value), strings.ToLower(configDirTemplate))
+	return stringutil.HasPrefix(value, configDirTemplate, false /*caseSensitive*/)
 }
 
 func normalizeNonListOptionValue(option *CommandLineOption, basePath tspath.RootedDirectoryPath, value any) any {
@@ -1896,8 +1897,10 @@ func getTsConfigObjectLiteralExpression(tsConfigSourceFile *ast.SourceFile) *ast
 }
 
 func getSubstitutedPathWithConfigDirTemplate(value string, basePath tspath.RootedDirectoryPath) string {
-	// TODO: Match the case-insensitive prefix check; Replace currently only substitutes "${configDir}" with this exact casing.
-	return tspath.GetNormalizedAbsolutePath(strings.Replace(value, configDirTemplate, "./", 1), basePath)
+	if startsWithConfigDirTemplate(value) {
+		value = "./" + value[len(configDirTemplate):]
+	}
+	return tspath.GetNormalizedAbsolutePath(value, basePath)
 }
 
 func getSubstitutedStringArrayWithConfigDirTemplate[T ~string](list []T, basePath tspath.RootedDirectoryPath) []T {

@@ -1264,6 +1264,18 @@ func TestTscExtends(t *testing.T) {
 		getTscExtendsConfigDirTestCase("", []string{"--explainFiles"}, nil),
 		getTscExtendsConfigDirTestCase(" showConfig", []string{"--showConfig"}, nil),
 		getTscExtendsConfigDirTestCase(" with commandline", []string{"--explainFiles", "--outDir", "${configDir}/outDir"}, nil),
+		{
+			subScenario: "configDir template with different casing",
+			files: getTscExtendsBase(`
+				{
+					"files": ["${CONFIGDIR}/main.ts"],
+					"compilerOptions": {
+						"outDir": "${configdir}/out",
+					},
+				}`),
+			cwd:             "/home/src/projects/project",
+			commandLineArgs: []string{"--explainFiles"},
+		},
 		getTscExtendsConfigDirTestCase("", []string{"--b", "--explainFiles", "--v"}, nil),
 		getTscExtendsConfigDirTestCase("", []string{"--b", "-w", "--explainFiles", "--v"}, []*tscEdit{
 			{
