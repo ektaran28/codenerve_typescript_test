@@ -6,8 +6,8 @@ require (
 	github.com/anchore/quill v0.7.1
 	github.com/blacktop/go-macho v1.1.298
 	github.com/golangci/plugin-module-register v0.1.2
-	golang.org/x/mod v0.43.0
-	golang.org/x/tools v0.53.0
+	golang.org/x/mod v0.44.0
+	golang.org/x/tools v0.54.0
 	gotest.tools/v3 v3.5.2
 )
 
@@ -32,7 +32,7 @@ require (
 	github.com/stretchr/testify v1.12.1 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	gotest.tools/gotestsum v1.13.0 // indirect
