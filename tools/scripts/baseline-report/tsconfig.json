@@ -1,0 +1,10 @@
+{
+    "extends": "../gen/tsconfig.json",
+    "compilerOptions": {
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "target": "esnext",
+        "lib": ["esnext", "dom", "dom.iterable"]
+    },
+    "include": ["*.mts"]
+}
