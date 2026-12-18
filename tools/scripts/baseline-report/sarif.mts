@@ -37,6 +37,7 @@ export interface SarifResult {
     locations: SarifLocation[];
     partialFingerprints: Record<string, string>;
     baselineState?: "new" | "absent";
+    suppressions?: { kind: "external"; justification: string; status: "accepted"; }[];
     properties: {
         suite: string;
         sourceFile: string | undefined;
@@ -82,12 +83,13 @@ export function sarifLevel(category: Diagnostic["category"]): "error" | "warning
 }
 
 export function createSarif(report: Report): SarifLog {
-    const entries = report.comparison
+    const entries: { diagnostic: Diagnostic; state: "new" | "absent" | undefined; suppression?: string; }[] = report.comparison
         ? [
             ...report.comparison.added.map(diagnostic => ({ diagnostic, state: "new" as const })),
             ...report.comparison.removed.map(diagnostic => ({ diagnostic, state: "absent" as const })),
         ]
         : report.diagnostics.map(diagnostic => ({ diagnostic, state: undefined }));
+    for (const entry of report.policy?.suppressed ?? []) entries.push({ diagnostic: entry.diagnostic, state: undefined, suppression: `${entry.ruleId}: ${entry.reason}` });
     const byCode = new Map<number, Diagnostic[]>();
     for (const { diagnostic } of entries) {
         const group = byCode.get(diagnostic.code);
@@ -110,7 +112,7 @@ export function createSarif(report: Report): SarifLog {
     });
     const names = [...new Set(entries.map(entry => entry.diagnostic.baseline))].sort();
     const artifactIndices = new Map(names.map((name, index) => [name, index]));
-    const results: SarifResult[] = entries.map(({ diagnostic, state }) => ({
+    const results: SarifResult[] = entries.map(({ diagnostic, state, suppression }) => ({
         ruleId: `TS${diagnostic.code}`,
         ruleIndex: ruleIndices.get(diagnostic.code)!,
         level: sarifLevel(diagnostic.category),
@@ -130,6 +132,7 @@ export function createSarif(report: Report): SarifLog {
             "baselineDiagnostic/v1": createHash("sha256").update(diagnosticFingerprint(diagnostic)).digest("hex"),
         },
         ...(state ? { baselineState: state } : {}),
+        ...(suppression ? { suppressions: [{ kind: "external" as const, justification: suppression, status: "accepted" as const }] } : {}),
         properties: {
             suite: diagnostic.suite,
             sourceFile: diagnostic.file,

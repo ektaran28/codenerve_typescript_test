@@ -5,6 +5,7 @@ import {
     helpText,
     parseOptions,
 } from "./options.mts";
+import { readPolicy } from "./policy.mts";
 import { renderReport } from "./render.mts";
 import { buildReport } from "./report.mts";
 import {
@@ -31,11 +32,12 @@ export async function runCLI(args: readonly string[], host: CLIHost): Promise<nu
             return 0;
         }
         const scanOptions = { ...options.scan, signal: host.signal };
+        const policy = options.policy ? await readPolicy(options.policy) : undefined;
         const current = options.inputSnapshot ? await readSnapshot(options.inputSnapshot) : await scanCatalog(options.root, scanOptions);
         const previous = options.compareSnapshot
             ? await readSnapshot(options.compareSnapshot)
             : options.compare ? await scanCatalog(options.compare, scanOptions) : undefined;
-        const result = buildReport(current, previous, options);
+        const result = buildReport(current, previous, options, policy);
         const output = renderReport(result.report, options.format);
         if (options.saveSnapshot && options.output && path.resolve(options.saveSnapshot) === path.resolve(options.output)) {
             throw new Error("Report and snapshot output paths must differ");

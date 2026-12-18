@@ -13,6 +13,11 @@ import type {
     Report,
 } from "./model.mts";
 import type { Options } from "./options.mts";
+import {
+    evaluatePolicy,
+    type PolicyAudit,
+    type SuppressionPolicy,
+} from "./policy.mts";
 import { compileQuery } from "./query.mts";
 
 export interface ReportResult {
@@ -21,10 +26,25 @@ export interface ReportResult {
     notices: string[];
 }
 
-export function buildReport(current: Catalog, previous: Catalog | undefined, options: Options): ReportResult {
+export function buildReport(current: Catalog, previous: Catalog | undefined, options: Options, policy?: SuppressionPolicy): ReportResult {
     const query = compileQuery(options.query);
-    const baselines = selectBaselines(current.baselines, query.matches);
-    const oldBaselines = previous ? selectBaselines(previous.baselines, query.matches) : undefined;
+    let baselines = selectBaselines(current.baselines, query.matches);
+    let oldBaselines = previous ? selectBaselines(previous.baselines, query.matches) : undefined;
+    let policyAudit: PolicyAudit | undefined;
+    if (policy) {
+        const date = options.policyDate ?? new Date().toISOString().slice(0, 10);
+        const evaluation = evaluatePolicy(sortDiagnostics(baselines.flatMap(baseline => baseline.diagnostics)), policy, date);
+        const kept = new Set(evaluation.kept);
+        baselines = selectBaselines(baselines, diagnostic => kept.has(diagnostic));
+        let previousSuppressed = 0;
+        if (oldBaselines) {
+            const oldEvaluation = evaluatePolicy(sortDiagnostics(oldBaselines.flatMap(baseline => baseline.diagnostics)), policy, date);
+            const oldKept = new Set(oldEvaluation.kept);
+            oldBaselines = selectBaselines(oldBaselines, diagnostic => oldKept.has(diagnostic));
+            previousSuppressed = oldEvaluation.suppressed.length;
+        }
+        policyAudit = { date, suppressed: evaluation.suppressed, rules: evaluation.rules, previousSuppressed };
+    }
     const diagnostics = sortDiagnostics(baselines.flatMap(baseline => baseline.diagnostics));
     const comparison = oldBaselines ? compareCatalogs(oldBaselines, baselines, {
         ignoreLocations: options.ignoreLocations,
@@ -47,6 +67,7 @@ export function buildReport(current: Catalog, previous: Catalog | undefined, opt
         issues,
         comparison,
         limit: options.limit,
+        ...(policyAudit ? { policy: policyAudit } : {}),
     };
     const notices: string[] = [];
     let exitCode = 0;
