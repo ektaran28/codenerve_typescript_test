@@ -1,0 +1,11 @@
+{
+    "version": 1,
+    "rules": [
+        {
+            "id": "example-assignment-diagnostics",
+            "reason": "Example policy for exploring diagnostic suppression reports",
+            "codes": [2322],
+            "baselines": ["compiler/**/*.errors.txt"]
+        }
+    ]
+}

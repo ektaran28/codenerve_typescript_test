@@ -84,8 +84,11 @@ function browserReport(report: Report): void {
         }
     }
 
-    addOptions(category, [...new Set(report.diagnostics.map(diagnostic => diagnostic.category))].sort());
-    addOptions(suite, [...new Set(report.diagnostics.map(diagnostic => diagnostic.suite))].sort());
+    const allDiagnostics = [...report.diagnostics, ...(report.policy?.suppressed.map(entry => entry.diagnostic) ?? [])];
+    const suppressionReasons = new Map(report.policy?.suppressed.map(entry => [entry.diagnostic, `${entry.ruleId}: ${entry.reason}`]));
+    addOptions(category, [...new Set(allDiagnostics.map(diagnostic => diagnostic.category))].sort());
+    addOptions(suite, [...new Set(allDiagnostics.map(diagnostic => diagnostic.suite))].sort());
+    if (!report.policy) view.querySelector('option[value="suppressed"]')?.remove();
     if (!report.comparison) {
         for (const option of [...view.options]) {
             if (option.value === "added" || option.value === "removed" || option.value === "changes") option.remove();
@@ -115,7 +118,7 @@ function browserReport(report: Report): void {
         if (view.value === "issues") {
             return report.issues.map(issue => ({ values: { ...issue }, detail: issue.message }));
         }
-        const diagnostics = view.value === "added" ? report.comparison?.added ?? [] : view.value === "removed" ? report.comparison?.removed ?? [] : report.diagnostics;
+        const diagnostics = view.value === "added" ? report.comparison?.added ?? [] : view.value === "removed" ? report.comparison?.removed ?? [] : view.value === "suppressed" ? report.policy?.suppressed.map(entry => entry.diagnostic) ?? [] : report.diagnostics;
         return diagnostics.filter(diagnostic =>
             (!category.value || diagnostic.category === category.value)
             && (!suite.value || diagnostic.suite === suite.value)
@@ -128,7 +131,7 @@ function browserReport(report: Report): void {
                 line: diagnostic.line ?? "",
                 message: diagnostic.message.split("\n")[0] ?? "",
             },
-            detail: `${diagnostic.baseline}\n${diagnostic.file ?? "<global>"}${diagnostic.line === undefined ? "" : `(${diagnostic.line},${diagnostic.column})`}\n${diagnostic.category} TS${diagnostic.code}\n\n${diagnostic.message}${diagnostic.related.length ? `\n\nRelated information:\n${diagnostic.related.join("\n")}` : ""}`,
+            detail: `${diagnostic.baseline}\n${diagnostic.file ?? "<global>"}${diagnostic.line === undefined ? "" : `(${diagnostic.line},${diagnostic.column})`}\n${diagnostic.category} TS${diagnostic.code}\n\n${diagnostic.message}${diagnostic.related.length ? `\n\nRelated information:\n${diagnostic.related.join("\n")}` : ""}${view.value === "suppressed" ? `\n\nSuppressed by ${suppressionReasons.get(diagnostic) ?? "policy"}` : ""}`,
         }));
     }
 
@@ -347,12 +350,13 @@ ${metric(summary.baselines, "Baselines")}
 ${metric(summary.diagnostics, "Diagnostics")}
 ${metric(summary.uniqueCodes, "Diagnostic codes")}
 ${metric(summary.sourceFiles, "Source files")}
+${report.policy ? metric(report.policy.suppressed.length, "Suppressed diagnostics") : ""}
 ${report.comparison ? metric(report.comparison.added.length, "Added diagnostics") + metric(report.comparison.removed.length, "Removed diagnostics") : ""}
 </section>
 ${report.issues.length ? `<p class="notice">${report.issues.length} parsing or scanning issues. Select the Issues view to inspect them.</p>` : ""}
 <section class="controls" aria-label="Report filters">
 <label>Search<input id="search" type="search" placeholder="Search report rows" autocomplete="off"></label>
-<label>View<select id="view"><option value="diagnostics">Diagnostics</option><option value="groups">Groups</option><option value="added">Added</option><option value="removed">Removed</option><option value="changes">Code changes</option><option value="issues">Issues</option></select></label>
+<label>View<select id="view"><option value="diagnostics">Diagnostics</option><option value="groups">Groups</option><option value="added">Added</option><option value="removed">Removed</option><option value="changes">Code changes</option><option value="issues">Issues</option><option value="suppressed">Suppressed</option></select></label>
 <label>Category<select id="category"><option value="">All categories</option></select></label>
 <label>Suite<select id="suite"><option value="">All suites</option></select></label>
 <label>Rows<select id="page-size"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></label>

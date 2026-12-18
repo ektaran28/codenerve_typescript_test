@@ -101,6 +101,20 @@ export function renderText(report: Report): string {
             ]),
         );
     }
+    if (report.policy) {
+        lines.push(
+            "",
+            `Suppression policy (${report.policy.date}): ${report.policy.suppressed.length} current and ${report.policy.previousSuppressed} previous diagnostics suppressed`,
+            renderTable(report.policy.rules.slice(0, limit), [
+                { title: "Rule", value: row => row.id, width: 40 },
+                { title: "State", value: row => row.expired ? "expired" : "active" },
+                { title: "Matched", value: row => String(row.matched), align: "right" },
+                { title: "Suppressed", value: row => String(row.suppressed), align: "right" },
+                { title: "Limited", value: row => String(row.limited), align: "right" },
+                { title: "Reason", value: row => row.reason, width: 80 },
+            ]),
+        );
+    }
     if (report.issues.length) {
         lines.push("", `Issues (${report.issues.length})`);
         for (const issue of report.issues.slice(0, limit)) {
@@ -119,9 +133,10 @@ export function csvCell(value: string | number | undefined): string {
 
 export function renderCsv(report: Report): string {
     const columns = ["change", "baseline", "suite", "file", "line", "column", "category", "code", "message", "related"];
+    if (report.policy) columns.push("policyRule", "policyReason");
     const rows: (string | number | undefined)[][] = [columns];
-    const add = (diagnostic: Diagnostic, change: string) => {
-        rows.push([
+    const add = (diagnostic: Diagnostic, change: string, ruleId = "", reason = "") => {
+        const row: (string | number | undefined)[] = [
             change,
             diagnostic.baseline,
             diagnostic.suite,
@@ -132,7 +147,9 @@ export function renderCsv(report: Report): string {
             diagnostic.code,
             diagnostic.message,
             diagnostic.related.join("\n"),
-        ]);
+        ];
+        if (report.policy) row.push(ruleId, reason);
+        rows.push(row);
     };
     if (report.comparison) {
         for (const diagnostic of report.comparison.added) add(diagnostic, "added");
@@ -141,6 +158,7 @@ export function renderCsv(report: Report): string {
     else {
         for (const diagnostic of report.diagnostics) add(diagnostic, "current");
     }
+    for (const suppressed of report.policy?.suppressed ?? []) add(suppressed.diagnostic, "suppressed", suppressed.ruleId, suppressed.reason);
     return `${rows.map(row => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 

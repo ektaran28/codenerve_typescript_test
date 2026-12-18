@@ -5,6 +5,7 @@ import type {
     OutputFormat,
     SortField,
 } from "./model.mts";
+import { validatePolicyDate } from "./policy.mts";
 
 export interface Options {
     help: boolean;
@@ -20,6 +21,8 @@ export interface Options {
     sort: SortField;
     ascending: boolean;
     query: string;
+    policy: string | undefined;
+    policyDate: string | undefined;
     limit: number;
     strict: boolean;
     failOnRegression: boolean;
@@ -65,6 +68,8 @@ export function parseOptions(args: readonly string[], defaultRoot: string): Opti
         sort: "count",
         ascending: false,
         query: "",
+        policy: undefined,
+        policyDate: undefined,
         limit: 30,
         strict: false,
         failOnRegression: false,
@@ -138,6 +143,12 @@ export function parseOptions(args: readonly string[], defaultRoot: string): Opti
             case "query":
                 result.query = value!;
                 break;
+            case "policy":
+                result.policy = value;
+                break;
+            case "policy-date":
+                result.policyDate = validatePolicyDate(value!);
+                break;
             case "limit":
                 result.limit = integer(value!, name, 1, 1_000_000);
                 break;
@@ -205,6 +216,7 @@ export function parseOptions(args: readonly string[], defaultRoot: string): Opti
         }
     }
     if (result.help) return result;
+    if (result.policyDate && !result.policy) throw new OptionError("--policy-date requires --policy");
     if (result.inputSnapshot && rootSpecified) throw new OptionError("--root and --snapshot cannot be combined");
     if (result.compare && result.compareSnapshot) throw new OptionError("--compare and --compare-snapshot cannot be combined");
     if (comparisonRequired && !result.compare && !result.compareSnapshot) throw new OptionError("Comparison options require --compare or --compare-snapshot");
@@ -228,6 +240,8 @@ Inputs:
   --save-snapshot FILE       Save the unfiltered current catalog to a new file
   --include GLOB             Include files; repeatable, default **/*.errors.txt
   --exclude GLOB             Exclude files; repeatable, paths relative to input
+  --policy FILE              Apply a version 1 JSON diagnostic suppression policy
+  --policy-date YYYY-MM-DD   Evaluate rule expiry on this UTC date (default today)
 
 Selection and display:
   --query EXPR               Filter diagnostics on both sides of a comparison
@@ -272,5 +286,12 @@ Comparisons treat both inputs as complete catalogs. Missing files count as
 removed; a sparse local-baseline directory is not a complete new input.
 Output files are never overwritten. JSON and CSV retain all selected rows;
 the text --limit does not truncate machine-readable output or HTML data.
+Policies run after query selection on each input independently. Rule selectors
+are combined with AND; entries in a selector array use OR. Baseline glob
+selectors are case-sensitive. The first eligible rule suppresses a diagnostic.
+Rules are inactive on their expires date and afterward. A rule's maxMatches
+limit applies across the entire selected catalog, including duplicate diagnostics.
+JSON, HTML, CSV, and SARIF retain current suppressed diagnostics for audit.
+Text output lists rule counts. Saved snapshots always contain unfiltered input.
 Exit codes: 0 success, 1 regression/budget exceeded, 2 invalid input or strict issues.
 `;

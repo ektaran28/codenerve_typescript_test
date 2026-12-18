@@ -14,6 +14,7 @@ import {
 import { renderHtml } from "./html.mts";
 import type { Report } from "./model.mts";
 import { parseOptions } from "./options.mts";
+import { parsePolicy } from "./policy.mts";
 import { buildReport } from "./report.mts";
 import {
     baseline,
@@ -212,6 +213,58 @@ describe("offline baseline HTML report", { skip: executablePath === undefined },
         assert.equal(await page.evaluate(() => Object.hasOwn(window, "reviewInjected")), false);
         await page.locator("#rows tr").first().click();
         assert.ok((await page.locator("#details").textContent())?.includes(payload));
+    });
+
+    test("suppressed view shows audit details and supports category filtering", async context => {
+        const configured = parsePolicy(JSON.stringify({
+            version: 1,
+            rules: [
+                { id: "known", reason: "Tracked assignment behavior", codes: [2322] },
+            ],
+        }));
+        const options = parseOptions(["--policy", "policy.json", "--policy-date", "2026-12-18"], "/root");
+        const { report } = buildReport(sampleCatalog(), undefined, options, configured);
+        const page = await openReport(context, report);
+        assert.equal(await page.locator("#rows tr").count(), 3);
+        assert.match((await page.locator(".metrics").textContent())!, /2Suppressed diagnostics/);
+        await page.locator("#view").selectOption("suppressed");
+        assert.equal(await page.locator("#rows tr").count(), 2);
+        await page.locator("#category").selectOption("error");
+        assert.equal(await page.locator("#rows tr").count(), 2);
+        await page.locator("#rows tr").first().click();
+        assert.match((await page.locator("#details").textContent())!, /Suppressed by known: Tracked assignment behavior/);
+    });
+
+    test("suppressed-only suites remain available in HTML filters", async context => {
+        const configured = parsePolicy(JSON.stringify({
+            version: 1,
+            rules: [
+                { id: "all-compiler", reason: "Tracked compiler diagnostics", baselines: ["compiler/**"] },
+            ],
+        }));
+        const { report } = buildReport(sampleCatalog(), undefined, parseOptions(["--policy", "a.json"], "/root"), configured);
+        const page = await openReport(context, report);
+        await page.locator("#view").selectOption("suppressed");
+        await page.locator("#suite").selectOption("compiler");
+        assert.equal(await page.locator("#rows tr").count(), 3);
+        await page.locator("#category").selectOption("warning");
+        assert.equal(await page.locator("#rows tr").count(), 1);
+    });
+
+    test("suppression reasons remain text even when they contain markup", async context => {
+        const configured = parsePolicy(JSON.stringify({
+            version: 1,
+            rules: [
+                { id: "known", reason: '<img src=x onerror="window.policyInjected=true">', codes: [2322] },
+            ],
+        }));
+        const { report } = buildReport(sampleCatalog(), undefined, parseOptions(["--policy", "a.json"], "/root"), configured);
+        const page = await openReport(context, report);
+        await page.locator("#view").selectOption("suppressed");
+        await page.locator("#rows tr").first().click();
+        assert.equal(await page.locator("img").count(), 0);
+        assert.equal(await page.evaluate(() => Object.hasOwn(window, "policyInjected")), false);
+        assert.match((await page.locator("#details").textContent())!, /<img src=x/);
     });
 
     test("an empty catalog initializes all controls without script errors", async context => {

@@ -1,3 +1,5 @@
+import type { PolicyAudit } from "./policy.mts";
+
 export const categories = ["error", "warning", "suggestion", "message"] as const;
 export type Category = typeof categories[number];
 export type IssueSeverity = "warning" | "error";
@@ -130,6 +132,7 @@ export interface Report {
     diagnostics: Diagnostic[];
     issues: ParseIssue[];
     comparison: Comparison | undefined;
+    policy?: PolicyAudit;
     limit: number;
 }
 
